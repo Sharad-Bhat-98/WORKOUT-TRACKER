@@ -225,8 +225,7 @@ function SetLogForm({
   handleNextExercise: UseMutationResult<void, Error, submitArgs[], unknown>;
   isLast: boolean;
 }) {
-  const isSetLogged = (setNo: number) =>
-    currSessionRepsDetails.some((e) => e.set_no === setNo);
+  const isSetLogged = (setNo: number) => currSessionRepsDetails.some((e) => e.set_no === setNo);
 
   const [checked, setChecked] = useState<Record<number, boolean>>(() => {
     const value: Record<number, boolean> = {};
@@ -295,6 +294,7 @@ function SetLogForm({
                         label="Weight (Kg)"
                         keyboardType="decimal-pad"
                         editable={!doesDataExist}
+                        onChange={() => setChecked((s) => ({ ...s, [index]: !s[index] }))}
                       />
                     )}
                   </form.AppField>
@@ -306,6 +306,7 @@ function SetLogForm({
                         label="Reps"
                         keyboardType="number-pad"
                         editable={!doesDataExist}
+                        onChange={() => setChecked((s) => ({ ...s, [index]: !s[index] }))}
                       />
                     )}
                   </form.AppField>

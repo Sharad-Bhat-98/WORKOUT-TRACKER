@@ -255,13 +255,23 @@ function SetLogForm({
               <View className="flex-1">
                 <form.AppField name={`sets[${index}].weight`}>
                   {(field) => (
-                    <field.FormTextField label="Weight (Kg)" keyboardType="decimal-pad" />
+                    <field.FormTextField
+                      label="Weight (Kg)"
+                      keyboardType="decimal-pad"
+                      onChange={() => setChecked((s) => ({ ...s, [index]: !s[index] }))}
+                    />
                   )}
                 </form.AppField>
               </View>
               <View className="flex-1">
                 <form.AppField name={`sets[${index}].reps`}>
-                  {(field) => <field.FormTextField label="Reps" keyboardType="number-pad" />}
+                  {(field) => (
+                    <field.FormTextField
+                      onChange={() => setChecked((s) => ({ ...s, [index]: !s[index] }))}
+                      label="Reps"
+                      keyboardType="number-pad"
+                    />
+                  )}
                 </form.AppField>
               </View>
               <View className="mt-5 flex-row gap-4">
