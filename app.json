@@ -1,8 +1,8 @@
 {
   "expo": {
-    "name": "workout_tracker",
-    "slug": "workout_tracker",
-    "version": "1.0.0",
+    "name": "Workout Tracker",
+    "slug": "Workout Tracker",
+    "version": "1.1.1",
     "orientation": "portrait",
     "icon": "./assets/images/icon.png",
     "scheme": "workouttracker",
