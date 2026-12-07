@@ -207,6 +207,27 @@ const QUERY: Record<string, string> = {
                     WHERE workout_sessions.id = $id
                     ORDER BY exercises.name, set_logs.set_no
                   `,
+  getWorkoutDetailsById: `
+                          SELECT workouts.id,
+                                   workouts.name,
+                                   group_concat(workout_exercises.exercise_id, ',' ORDER BY workout_exercises.position) AS exerciseIds
+                            FROM workouts
+                            LEFT JOIN images ON images.name = workouts.image
+                            LEFT JOIN workout_exercises ON workouts.id = workout_exercises.workout_id
+                            WHERE workouts.user_id = $userid
+                            AND workouts.id = $workoutId
+                        `,
+  getExersisesForIncompleteSession: `
+                                    SELECT we.exercise_id
+                                    FROM workout_exercises we
+                                    JOIN workout_sessions ws ON ws.workout_id = we.workout_id
+                                    LEFT JOIN set_logs sl
+                                      ON sl.session_id = ws.id
+                                     AND sl.exercise_id = we.exercise_id
+                                    WHERE ws.id = $sessionId
+                                    GROUP BY we.exercise_id, we.target_sets
+                                    HAVING COUNT(sl.id) >= we.target_sets
+                                    `,
 };
 
 export default QUERY;

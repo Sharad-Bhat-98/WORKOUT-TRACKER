@@ -8,8 +8,12 @@ import {
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
 import { Text } from '@/components/ui/text';
-import useWorkoutSessionStore from '@/store/WorkoutSession';
-import { getPrevSessionsType } from '@/types/types';
+import {
+  getExersisesForIncompleteSessionType,
+  getPrevSessionIdType,
+  getPrevSessionsType,
+  getWorkoutDetailsByIdType,
+} from '@/types/types';
 import Entypo from '@expo/vector-icons/Entypo';
 import { useInfiniteQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { useRouter } from 'expo-router';
@@ -20,20 +24,23 @@ import { toast } from 'sonner-native';
 import { Icon } from '@/components/ui/icon';
 import useDatabase from '@/hooks/useDatabase';
 import { convertToLocalTime } from '@/lib/utils';
+import { useUserStore } from '@/store/user';
+import useContinueSessionStore from '@/store/ContinueSession';
 
 const PAGE_SIZE = 20;
 export default function PrevSessionIndex() {
   const router = useRouter();
   const { colorScheme } = useColorScheme();
   const queryClient = useQueryClient();
-  const resetSession = useWorkoutSessionStore((s) => s.reset);
+  const resetSession = useContinueSessionStore((s) => s.reset);
   const { executeQuery, executeInsertUpdate } = useDatabase();
+  const userId = useUserStore((s) => s.user_id);
+  const setInitialValue = useContinueSessionStore((s) => s.setInitialValue);
 
   const query = useInfiniteQuery({
     queryKey: ['getPrevSessions'],
     initialPageParam: 0,
     queryFn: async ({ pageParam }) => {
-      console.log(pageParam, 'S16 param');
       return executeQuery<getPrevSessionsType>('getPrevSessions', {
         $limit: PAGE_SIZE,
         $offset: pageParam,
@@ -49,11 +56,54 @@ export default function PrevSessionIndex() {
   const deleteMutation = useMutation({
     mutationFn: async (id: string) => await executeInsertUpdate('deleteSession', { $id: id }),
     onSuccess: (_data, id) => {
-      if (useWorkoutSessionStore.getState().sessionId === id) resetSession();
+      if (useContinueSessionStore.getState().sessionId === id) resetSession();
       toast.success('Session Deleted');
       queryClient.invalidateQueries({ queryKey: ['getPrevSessions'] });
     },
     onError: () => toast.error('Failed To Delete Session'),
+  });
+
+  const handleContinueSessionMutation = useMutation({
+    mutationFn: async (item: getPrevSessionsType) => {
+      const sessionId = item.id;
+      const workoutId = item.workout_id;
+      const prevSessionRes = await executeQuery<getPrevSessionIdType>('getPrevSessionIds', {
+        $WorkoutId: workoutId,
+        $SessionId: sessionId,
+      });
+      const prevSessions = prevSessionRes.map((e) => e.id);
+
+      const exercises = await executeQuery<getWorkoutDetailsByIdType>('getWorkoutDetailsById', {
+        $workoutId: workoutId,
+        $userid: userId,
+      });
+      if (exercises.length === 0) {
+        toast.warning('Exercise is empty');
+        return;
+      }
+      const exercisesDone = await executeQuery<getExersisesForIncompleteSessionType>(
+        'getExersisesForIncompleteSession',
+        {
+          $sessionId: sessionId,
+        }
+      );
+      const exercisesDoneSet = new Set(exercisesDone.map((e) => e.exercise_id));
+      const exerciseList = (exercises[0].exerciseIds?.split(',') ?? []).filter(
+        (e) => e && !exercisesDoneSet.has(e)
+      );
+      if (exerciseList.length === 0) {
+        toast.warning('No exercises are there to resume');
+        return;
+      }
+      const firstExercise = exerciseList[0];
+      resetSession();
+      setInitialValue(sessionId, workoutId, firstExercise, prevSessions, exerciseList ?? []);
+      router.replace(`/PrevSessions/ContinueSession/${firstExercise}`);
+    },
+    onError: (err) => {
+      console.error(err);
+      toast.error('Failed To Load The Session');
+    },
   });
 
   return (
@@ -102,6 +152,16 @@ export default function PrevSessionIndex() {
                       <Icon as={Pencil} size={16} />
                       <Text>Edit</Text>
                     </DropdownMenuItem>
+                    {!Boolean(item.ended_at) ? (
+                      <DropdownMenuItem
+                        onPress={() => handleContinueSessionMutation.mutate(item)}
+                        disabled={handleContinueSessionMutation.isPending}>
+                        <Icon as={Pencil} size={16} />
+                        <Text>Continue Session</Text>
+                      </DropdownMenuItem>
+                    ) : (
+                      <></>
+                    )}
                     <DropdownMenuItem
                       variant="destructive"
                       onPress={() => deleteMutation.mutate(item.id)}

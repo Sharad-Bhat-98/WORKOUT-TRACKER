@@ -7,3 +7,5 @@ export function cn(...inputs: ClassValue[]) {
 }
 
 export const convertToLocalTime = (datetime: string) => dayjs(datetime).format('YYYY-MM-DD HH:mm');
+
+export const convertToDate = (datetime: string) => dayjs(datetime).format('MM-DD');

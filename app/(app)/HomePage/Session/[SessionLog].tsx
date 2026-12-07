@@ -22,7 +22,7 @@ import * as Crypto from 'expo-crypto';
 import { Skeleton } from '@/components/ui/skeleton';
 import useDatabase from '@/hooks/useDatabase';
 import dayjs from 'dayjs';
-import { convertToLocalTime } from '@/lib/utils';
+import { convertToDate } from '@/lib/utils';
 
 type submitArgs = {
   reps: number;
@@ -78,7 +78,7 @@ export default function SessionLog() {
         $SessionIds: JSON.stringify(prevSessions),
         $ExerciseId: exerciseId,
       });
-      return res.map((e) => ({ ...e, logged_at: convertToLocalTime(e.logged_at) }));
+      return res.map((e) => ({ ...e, logged_at: convertToDate(e.logged_at) }));
     },
   });
 
@@ -98,6 +98,7 @@ export default function SessionLog() {
           },
         };
       });
+
       if (isLast)
         queryData.push({
           sql: 'updateSessionEndTime',
@@ -286,7 +287,7 @@ function SetLogForm({
         ))}
         <form.SubmitButton
           title={isLast ? 'Finish Workout' : 'Next Exercise'}
-          disabled={!Object.values(checked).some((e) => e)}
+          disabled={!Object.values(checked).every((e) => e)}
         />
       </View>
     </form.AppForm>

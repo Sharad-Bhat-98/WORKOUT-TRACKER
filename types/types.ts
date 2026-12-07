@@ -121,3 +121,13 @@ export type sessionDetailsType = {
   workout_name: string;
   exercises: Record<string, sessionDetailsSetType[]>;
 };
+
+export type getWorkoutDetailsByIdType = {
+  id: string;
+  name: string;
+  exerciseIds: string;
+};
+
+export type getExersisesForIncompleteSessionType = {
+  exercise_id: string;
+};

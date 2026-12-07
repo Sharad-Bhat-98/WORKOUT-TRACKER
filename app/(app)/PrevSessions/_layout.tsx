@@ -18,6 +18,13 @@ export default function PrevSession() {
           headerLeft: () => <BackButton path="/PrevSessions" />,
         }}
       />
+      <Stack.Screen
+        name="ContinueSession/[ContinueSession]"
+        options={{
+          title: '',
+          headerLeft: () => <BackButton path="/PrevSessions" />,
+        }}
+      />
     </Stack>
   );
 }
